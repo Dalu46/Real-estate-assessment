@@ -6,7 +6,8 @@ const DATA_PATH = path.join(__dirname, '../../../data/items.json');
 
 // Utility to read data (intentionally sync to highlight blocking issue)
 function readData() {
-  const raw = fs.readFileSync(DATA_PATH);
+  // const raw = fs.readFileSync(DATA_PATH);
+  
   return JSON.parse(raw);
 }
 
@@ -22,8 +23,12 @@ router.get('/', (req, res, next) => {
       results = results.filter(item => item.name.toLowerCase().includes(q.toLowerCase()));
     }
 
-    if (limit) {
+    // check if limit is greater than
+    const max = limit > 5 ? 5 : limit;
+    
+    if (max) {
       results = results.slice(0, parseInt(limit));
+
     }
 
     res.json(results);

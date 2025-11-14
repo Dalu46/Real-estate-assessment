@@ -3,15 +3,41 @@ import { useData } from '../state/DataContext';
 import { Link } from 'react-router-dom';
 
 function Items() {
-  const { items, fetchItems } = useData();
+  const { items, fetchItems, handleSetItems } = useData();
+
+  // useEffect(() => {
+  //   let active = true;
+
+  //   const controller = new AbortController();
+
+  //   // Intentional bug: setState called after component unmount if request is slow
+  //   // fetchItems().catch(console.error);
+  //   fetchItems().catch((err) => {
+  //     if (err.name = AbortError) return;
+  //   });
+
+  //   // Clean‑up to avoid memory leak (candidate should implement)
+  //   return () => {
+  //     active = false;
+  //     controller.abort();
+  //   };
+  // }, [fetchItems]);
 
   useEffect(() => {
     let active = true;
-
-    // Intentional bug: setState called after component unmount if request is slow
-    fetchItems().catch(console.error);
-
-    // Clean‑up to avoid memory leak (candidate should implement)
+    
+    fetchItems()
+      .then(data => {
+        if (active) {
+          handleSetItems(data);
+        }
+      })
+      .catch(error => {
+        if (active) {
+          console.error("error", error);
+        }
+      });
+    
     return () => {
       active = false;
     };

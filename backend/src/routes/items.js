@@ -1,35 +1,64 @@
-const express = require('express');
-const fs = require('fs');
-const path = require('path');
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
 const router = express.Router();
-const DATA_PATH = path.join(__dirname, '../../../data/items.json');
+const DATA_PATH = path.join(__dirname, "../../../data/items.json");
 
 // Utility to read data (intentionally sync to highlight blocking issue)
 function readData() {
-  // const raw = fs.readFileSync(DATA_PATH);
-  
+  const raw = fs.readFileSync(DATA_PATH);
   return JSON.parse(raw);
 }
 
 // GET /api/items
-router.get('/', (req, res, next) => {
+router.get("/", (req, res, next) => {
   try {
     const data = readData();
-    const { limit, q } = req.query;
+    const { limit: limitParam, q, page: pageParam } = req.query;
     let results = data;
 
     if (q) {
       // Simple substring search (sub‑optimal)
-      results = results.filter(item => item.name.toLowerCase().includes(q.toLowerCase()));
+      const lowerCaseQuery = q.toLowerCase();
+      results = results.filter(item => 
+        // Filter based on the search query
+        item.name.toLowerCase().includes(lowerCaseQuery)
+      )
     }
 
-    // check if limit is greater than
-    const max = limit > 5 ? 5 : limit;
+    // Convert the requested limit to an integer, defaulting to the total result size if invalid.
+    const limit = parseInt(limitParam) || 10; // Default limit of 10 items per page
+    const page = parseInt(pageParam) || 1;    // Default to page 1
+
+    // Ensure limit and page are positive
+    if (limit <= 0 || page <= 0) {
+      return res.status(400).json({ error: 'Page and limit must be positive integers.' });
+    }
+
+    const totalItems = results.length;
+    const totalPages = Math.ceil(totalItems / limit);
     
-    if (max) {
-      results = results.slice(0, parseInt(limit));
+    // Calculate the slice boundaries
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
 
-    }
+    // Slice the data to get the items for the current page
+    const paginatedItems = results.slice(startIndex, endIndex);
+
+    // --- 3. Send Response with Data and Metadata ---
+    res.json({
+      items: paginatedItems, // The current page's data
+      page: page,
+      limit: limit,
+      totalItems: totalItems,
+      totalPages: totalPages
+    });
+
+    // limit > 5 ? 5 : limit;
+
+    // if (limit) {
+    //   results = results.slice(0, parseInt(limit));
+    // }
 
     res.json(results);
   } catch (err) {
@@ -38,12 +67,12 @@ router.get('/', (req, res, next) => {
 });
 
 // GET /api/items/:id
-router.get('/:id', (req, res, next) => {
+router.get("/:id", (req, res, next) => {
   try {
     const data = readData();
-    const item = data.find(i => i.id === parseInt(req.params.id));
+    const item = data.find((i) => i.id === parseInt(req.params.id));
     if (!item) {
-      const err = new Error('Item not found');
+      const err = new Error("Item not found");
       err.status = 404;
       throw err;
     }
@@ -54,7 +83,7 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/items
-router.post('/', (req, res, next) => {
+router.post("/", (req, res, next) => {
   try {
     // TODO: Validate payload (intentional omission)
     const item = req.body;

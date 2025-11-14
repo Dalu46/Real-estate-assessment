@@ -1,9 +1,23 @@
-import React, { useEffect } from 'react';
-import { useData } from '../state/DataContext';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from "react";
+import { useData } from "../state/DataContext";
+import { Link } from "react-router-dom";
 
 function Items() {
-  const { items, fetchItems, handleSetItems } = useData();
+  const {
+    items, 
+    fetchItems, 
+    handleSetItems, 
+    handleSetLimit, 
+    handleSetQuery,
+    handleSetCurrentPage,
+    limit: appliedLimit, // Rename to avoid conflict, this is the applied value
+    query: appliedQuery,
+    currentPage, // NEW
+    totalPages,
+  } = useData();
+
+  const [localQuery, setLocalQuery] = useState(appliedQuery);
+  const [localLimit, setLocalLimit] = useState(appliedLimit);
 
   // useEffect(() => {
   //   let active = true;
@@ -25,34 +39,99 @@ function Items() {
 
   useEffect(() => {
     let active = true;
-    
+
     fetchItems()
-      .then(data => {
+      .then((data) => {
         if (active) {
           handleSetItems(data);
         }
       })
-      .catch(error => {
+      .catch((error) => {
         if (active) {
           console.error("error", error);
         }
       });
-    
+
     return () => {
       active = false;
     };
   }, [fetchItems]);
 
+  // Pagination Handlers
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      handleSetCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      handleSetCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    handleSetQuery(localQuery);
+    handleSetLimit(localLimit);
+  };
+
   if (!items.length) return <p>Loading...</p>;
 
   return (
-    <ul>
-      {items.map(item => (
-        <li key={item.id}>
-          <Link to={'/items/' + item.id}>{item.name}</Link>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <form onSubmit={handleSubmit}>
+        {/* Search Query Input: Updates local state only */}
+        <input
+          type="text"
+          placeholder="Search items (q)"
+          value={localQuery}
+          onChange={(e) => setLocalQuery(e.target.value)}
+        />
+
+        {/* Limit Input: Updates local state only */}
+        <input
+          type="number"
+          placeholder="Limit (items per page)"
+          value={localLimit}
+          onChange={(e) => setLocalLimit(e.target.value)}
+          min="1"
+        />
+
+        <button type="submit">Apply Filter</button>
+      </form>
+
+      <hr />
+
+      <div>
+        <button 
+          onClick={handlePreviousPage}
+          disabled={currentPage === 1 || totalPages === 0}
+        >
+          Previous
+        </button>
+        
+        <span>Page {currentPage} of {totalPages}</span>
+        
+        <button 
+          onClick={handleNextPage}
+          disabled={currentPage >= totalPages}
+        >
+          Next
+        </button>
+      </div>
+
+      <hr />
+
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link to={"/items/" + item.id}>{item.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

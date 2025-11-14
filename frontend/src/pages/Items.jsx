@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { useData } from "../state/DataContext";
 import { Link } from "react-router-dom";
+// import { FixedSizeList } from 'react-window';
+
+import { FixedSizeList } from 'react-window';
+
+
+const Row = ({ index, style, data }) => {
+  const item = data[index];
+
+  // Apply the style required by react-window for positioning
+  return (
+    <div style={style}>
+      <Link to={'/items/' + item.id}>{item.name}</Link>
+    </div>
+  );
+};
 
 function Items() {
   const {
@@ -79,6 +94,10 @@ function Items() {
 
   if (!items.length) return <p>Loading...</p>;
 
+  // Define the height of a single list item 
+  const ITEM_HEIGHT = 35; 
+  const LIST_HEIGHT = 400;
+
   return (
     <div>
       <form onSubmit={handleSubmit}>
@@ -123,14 +142,23 @@ function Items() {
       </div>
 
       <hr />
+      <FixedSizeList
+        height={LIST_HEIGHT} 
+        width={'100%'} // Use full width of the container
+        itemCount={items.length} 
+        itemSize={ITEM_HEIGHT}
+        itemData={items} // Pass the 'items' array as itemData
+      >
+        {Row}
+      </FixedSizeList>
 
-      <ul>
+      {/* <ul>
         {items.map((item) => (
           <li key={item.id}>
             <Link to={"/items/" + item.id}>{item.name}</Link>
           </li>
         ))}
-      </ul>
+      </ul> */}
     </div>
   );
 }

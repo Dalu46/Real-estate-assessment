@@ -54,12 +54,6 @@ router.get("/", (req, res, next) => {
       totalPages: totalPages
     });
 
-    // limit > 5 ? 5 : limit;
-
-    // if (limit) {
-    //   results = results.slice(0, parseInt(limit));
-    // }
-
     res.json(results);
   } catch (err) {
     next(err);
